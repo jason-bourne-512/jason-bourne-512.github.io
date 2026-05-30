@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Trees of Austin — Field Study</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:wght@300;400;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bark: #2c1f0e;
+  --bark2: #3d2b14;
+  --moss: #4a5c2a;
+  --moss2: #6b8040;
+  --sage: #8fa86a;
+  --cream: #f5f0e6;
+  --parchment: #ede5d0;
+  --gold: #c9903a;
+  --gold2: #e8b45a;
+  --rust: #8b3a1a;
+  --sky: #6fa3bf;
+  --text: #1c1409;
+  --text2: #4a3520;
+  --text3: #7a6040;
+  --rule: rgba(44,31,14,0.15);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--cream);
+  color: var(--text);
+  font-family: 'Source Serif 4', Georgia, serif;
+  min-height: 100vh;
+  position: relative;
+}
+
+/* grain texture overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 1000;
+  opacity: 0.4;
+}
+
+/* header */
+.hero {
+  background: var(--bark);
+  color: var(--cream);
+  padding: 60px 40px 50px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(74,92,42,0.3) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 30%, rgba(107,128,64,0.2) 0%, transparent 50%);
+}
+.hero-inner { position: relative; max-width: 900px; margin: 0 auto; }
+.hero-eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--sage);
+  margin-bottom: 16px;
+}
+.hero-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 700;
+  line-height: 1.05;
+  color: var(--cream);
+  margin-bottom: 12px;
+}
+.hero-title em { font-style: italic; color: var(--gold2); }
+.hero-sub {
+  font-size: 16px;
+  font-weight: 300;
+  color: rgba(245,240,230,0.7);
+  max-width: 560px;
+  line-height: 1.6;
+  margin-bottom: 28px;
+}
+.hero-stats {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.hero-stat { display: flex; flex-direction: column; gap: 2px; }
+.hero-stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--gold2);
+  line-height: 1;
+}
+.hero-stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245,240,230,0.5);
+}
+
+/* nav */
+.nav {
+  background: var(--bark2);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  padding: 0 40px;
+  display: flex;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.nav::-webkit-scrollbar { display: none; }
+.nav-btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,240,230,0.45);
+  padding: 14px 18px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.nav-btn:hover { color: rgba(245,240,230,0.8); }
+.nav-btn.active { color: var(--gold2); border-bottom-color: var(--gold2); }
+
+/* main */
+.main { max-width: 960px; margin: 0 auto; padding: 40px 24px 80px; }
+
+/* panel */
+.panel { display: none; animation: fadeIn 0.3s ease; }
+.panel.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* section */
+.sec-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 13px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text3);
+  letter-spacing: 0.06em;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sec-title::after { content: ''; flex: 1; height: 0.5px; background: var(--rule); }
+
+/* tree cards */
+.tree-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 40px;
+}
+
+.tree-card {
+  background: var(--parchment);
+  border: 0.5px solid var(--rule);
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.2s;
+  position: relative;
+}
+.tree-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(44,31,14,0.12); }
+
+.tree-card-art {
+  height: 140px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 72px;
+  position: relative;
+  overflow: hidden;
+}
+
+.tree-card-body { padding: 16px 18px 18px; }
+.tree-common {
+  font-family: 'Playfair Display', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+.tree-latin {
+  font-family: 'Source Serif 4', serif;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text3);
+  margin-bottom: 10px;
+}
+.tree-tags { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 10px; }
+.tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 2px 8px;
+  border-radius: 2px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.tag-native { background: rgba(74,92,42,0.12); color: var(--moss); border: 0.5px solid rgba(74,92,42,0.25); }
+.tag-evergreen { background: rgba(107,128,64,0.12); color: var(--moss2); border: 0.5px solid rgba(107,128,64,0.25); }
+.tag-deciduous { background: rgba(201,144,58,0.12); color: var(--gold); border: 0.5px solid rgba(201,144,58,0.25); }
+.tag-flowering { background: rgba(139,58,26,0.1); color: var(--rust); border: 0.5px solid rgba(139,58,26,0.2); }
+.tag-drought { background: rgba(111,163,191,0.12); color: var(--sky); border: 0.5px solid rgba(111,163,191,0.25); }
+.tag-small { background: rgba(122,96,64,0.1); color: var(--text3); border: 0.5px solid rgba(122,96,64,0.2); }
+
+.tree-blurb { font-size: 13px; font-weight: 300; color: var(--text2); line-height: 1.6; }
+
+/* detail modal */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(28,20,9,0.75);
+  backdrop-filter: blur(6px);
+  z-index: 500;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+.modal {
+  background: var(--cream);
+  border-radius: 6px;
+  max-width: 680px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  position: relative;
+  animation: slideUp 0.25s ease;
+}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+.modal-close {
+  position: absolute; top: 16px; right: 16px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--bark); color: var(--cream);
+  border: none; font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; z-index: 10;
+}
+.modal-close:hover { background: var(--bark2); }
+.modal-art {
+  height: 180px; display: flex; align-items: center; justify-content: center;
+  font-size: 90px; position: relative; overflow: hidden;
+}
+.modal-body { padding: 24px 28px 32px; }
+.modal-common {
+  font-family: 'Playfair Display', serif;
+  font-size: 28px; font-weight: 700; color: var(--text); margin-bottom: 4px;
+}
+.modal-latin { font-size: 14px; font-style: italic; color: var(--text3); margin-bottom: 14px; }
+.modal-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+.modal-rule { height: 0.5px; background: var(--rule); margin: 16px 0; }
+.modal-section-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--text3); margin-bottom: 8px;
+}
+.modal-text { font-size: 15px; font-weight: 300; color: var(--text2); line-height: 1.7; margin-bottom: 16px; }
+.fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+.fact-item { background: var(--parchment); border-radius: 4px; padding: 10px 12px; }
+.fact-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 3px; }
+.fact-val { font-size: 13px; font-weight: 600; color: var(--text); }
+.id-list { list-style: none; }
+.id-list li {
+  padding: 6px 0; border-bottom: 0.5px solid var(--rule);
+  font-size: 14px; font-weight: 300; color: var(--text2); line-height: 1.5;
+  display: flex; gap: 8px; align-items: baseline;
+}
+.id-list li::before { content: '—'; color: var(--gold); font-size: 12px; flex-shrink: 0; }
+.id-list li:last-child { border-bottom: none; }
+.memory-hook {
+  background: var(--bark);
+  color: var(--cream);
+  border-radius: 4px;
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+.memory-hook-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--sage); margin-bottom: 6px; }
+.memory-hook-text { font-size: 14px; font-style: italic; color: rgba(245,240,230,0.85); line-height: 1.5; }
+
+/* quiz */
+.quiz-card {
+  background: var(--parchment);
+  border: 0.5px solid var(--rule);
+  border-radius: 4px;
+  padding: 28px;
+  margin-bottom: 16px;
+}
+.quiz-q { font-family: 'Playfair Display', serif; font-size: 20px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+.quiz-hint { font-size: 13px; font-style: italic; color: var(--text3); margin-bottom: 20px; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.quiz-opt {
+  background: var(--cream); border: 1px solid var(--rule);
+  border-radius: 4px; padding: 10px 14px;
+  font-size: 14px; color: var(--text2); cursor: pointer;
+  transition: all 0.15s; text-align: left; font-family: 'Source Serif 4', serif;
+}
+.quiz-opt:hover { background: var(--parchment); border-color: var(--gold); }
+.quiz-opt.correct { background: rgba(74,92,42,0.15); border-color: var(--moss); color: var(--moss); }
+.quiz-opt.wrong { background: rgba(139,58,26,0.1); border-color: var(--rust); color: var(--rust); }
+.quiz-result { font-size: 14px; color: var(--text2); line-height: 1.6; min-height: 40px; font-style: italic; }
+.quiz-next {
+  margin-top: 12px; background: var(--bark); color: var(--cream);
+  border: none; border-radius: 4px; padding: 10px 20px;
+  font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.1em;
+  text-transform: uppercase; cursor: pointer; transition: all 0.15s; display: none;
+}
+.quiz-next:hover { background: var(--bark2); }
+.quiz-score { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text3); letter-spacing: 0.08em; margin-bottom: 20px; }
+
+/* glossary */
+.gloss-row {
+  display: flex; gap: 16px; align-items: baseline;
+  padding: 10px 0; border-bottom: 0.5px solid var(--rule);
+}
+.gloss-row:last-child { border-bottom: none; }
+.gloss-term { font-family: 'Playfair Display', serif; font-size: 15px; font-weight: 700; color: var(--text); min-width: 140px; flex-shrink: 0; }
+.gloss-def { font-size: 14px; font-weight: 300; color: var(--text2); line-height: 1.5; }
+
+@media(max-width:600px){
+  .hero{padding:40px 20px 36px;}
+  .nav{padding:0 16px;}
+  .main{padding:28px 16px 60px;}
+  .tree-grid{grid-template-columns:1fr;}
+  .quiz-options{grid-template-columns:1fr;}
+  .fact-grid{grid-template-columns:1fr;}
+  .modal-body{padding:18px 20px 24px;}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-eyebrow">Field Study · Austin, Texas</div>
+    <h1 class="hero-title">Trees of <em>Austin</em></h1>
+    <p class="hero-sub">A study guide to the native and common trees of Central Texas — identification, ecology, memory hooks, and lore.</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="hero-stat-num">12</div><div class="hero-stat-label">Tree profiles</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">33.8M</div><div class="hero-stat-label">Trees in Austin</div></div>
+      <div class="hero-stat"><div class="hero-stat-num">30%</div><div class="hero-stat-label">City canopy cover</div></div>
+    </div>
+  </div>
+</div>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="showPanel('trees',this)">All Trees</button>
+  <button class="nav-btn" onclick="showPanel('identify',this)">How to Identify</button>
+  <button class="nav-btn" onclick="showPanel('quiz',this)">Quiz Yourself</button>
+  <button class="nav-btn" onclick="showPanel('glossary',this)">Glossary</button>
+</nav>
+
+<div class="main">
+
+  <!-- ALL TREES -->
+  <div class="panel active" id="panel-trees">
+    <div class="sec-title">Native & Common Species</div>
+    <div class="tree-grid" id="treeGrid"></div>
+  </div>
+
+  <!-- IDENTIFY -->
+  <div class="panel" id="panel-identify">
+    <div class="sec-title">Field Identification Guide</div>
+    <div style="display:grid;gap:16px;">
+
+      <div style="background:var(--parchment);border:0.5px solid var(--rule);border-radius:4px;padding:20px 24px;">
+        <div class="modal-section-label" style="margin-bottom:12px;">Start with the leaf</div>
+        <ul class="id-list">
+          <li><strong>Simple vs compound</strong> — one blade or multiple leaflets on a stem? Live oak = simple. Pecan = compound (multiple leaflets).</li>
+          <li><strong>Shape</strong> — lobed (like a hand), oval, linear, heart-shaped?</li>
+          <li><strong>Edge (margin)</strong> — smooth, toothed/serrated, or wavy?</li>
+          <li><strong>Texture</strong> — leathery, papery, waxy, hairy?</li>
+          <li><strong>Arrangement</strong> — opposite each other or alternating on the stem?</li>
+        </ul>
+      </div>
+
+      <div style="background:var(--parchment);border:0.5px solid var(--rule);border-radius:4px;padding:20px 24px;">
+        <div class="modal-section-label" style="margin-bottom:12px;">Then check the bark</div>
+        <ul class="id-list">
+          <li><strong>Live Oak</strong> — dark, rough, deeply furrowed with age</li>
+          <li><strong>Cedar Elm</strong> — gray, corky, furrowed into flat ridges</li>
+          <li><strong>Ashe Juniper</strong> — reddish-brown, shredding in long strips</li>
+          <li><strong>Pecan</strong> — gray-brown, ridged and scaly</li>
+          <li><strong>Mexican Sycamore</strong> — exfoliating patches of white, gray, and green</li>
+          <li><strong>Texas Mountain Laurel</strong> — smooth, dark gray</li>
+        </ul>
+      </div>
+
+      <div style="background:var(--parchment);border:0.5px solid var(--rule);border-radius:4px;padding:20px 24px;">
+        <div class="modal-section-label" style="margin-bottom:12px;">Seasonal clues</div>
+        <ul class="id-list">
+          <li><strong>Spring</strong> — Eastern Redbud: pink/purple flowers before leaves appear. Texas Mountain Laurel: grape-scented purple clusters.</li>
+          <li><strong>Summer</strong> — Pecan: long compound leaves cast heavy shade. Live Oak: dense evergreen canopy.</li>
+          <li><strong>Fall</strong> — Texas Ash: vivid orange-red. Cedar Elm: small yellow leaves. Bald Cypress: rusty orange needles dropping.</li>
+          <li><strong>Winter</strong> — Ashe Juniper: blue berries on female trees. Live Oak holds leaves. Deciduous trees bare.</li>
+        </ul>
+      </div>
+
+      <div style="background:var(--bark);border-radius:4px;padding:20px 24px;color:var(--cream);">
+        <div class="modal-section-label" style="color:var(--sage);margin-bottom:12px;">Austin pro tip</div>
+        <p style="font-size:14px;font-weight:300;line-height:1.7;color:rgba(245,240,230,0.85);">The two trees you'll see <em>everywhere</em> in Austin are <strong>Live Oak</strong> and <strong>Ashe Juniper</strong> (called "cedar" by locals, though it's not a true cedar). Live Oak dominates neighborhoods and parks. Juniper covers the Hill Country slopes. If you can tell those two apart confidently, you already know the Austin landscape.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="panel" id="panel-quiz">
+    <div class="sec-title">Test your knowledge</div>
+    <div class="quiz-score" id="quizScore">Score: 0 / 0</div>
+    <div class="quiz-card" id="quizCard"></div>
+  </div>
+
+  <!-- GLOSSARY -->
+  <div class="panel" id="panel-glossary">
+    <div class="sec-title">Terms & Concepts</div>
+    <div style="background:var(--parchment);border:0.5px solid var(--rule);border-radius:4px;padding:20px 24px;">
+      <div class="gloss-row"><div class="gloss-term">Evergreen</div><div class="gloss-def">Keeps leaves year-round. Live Oak, Texas Mountain Laurel, Ashe Juniper.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Deciduous</div><div class="gloss-def">Drops leaves seasonally. Cedar Elm, Pecan, Texas Ash, Eastern Redbud.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Native</div><div class="gloss-def">Evolved in this region. Requires less water, supports local wildlife and insects.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Canopy</div><div class="gloss-def">The uppermost layer of foliage. Live Oaks form much of Austin's canopy.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Compound leaf</div><div class="gloss-def">Multiple leaflets attached to one stem. Pecan and Texas Ash have compound leaves.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Simple leaf</div><div class="gloss-def">One undivided blade per stem. Live Oak, Cedar Elm, Redbud.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Serrated margin</div><div class="gloss-def">Toothed leaf edge, like a saw. Cedar Elm leaves are notably serrated.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Exfoliating bark</div><div class="gloss-def">Bark that peels in patches, revealing lighter undersurface. Mexican Sycamore.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Drought tolerant</div><div class="gloss-def">Survives Austin's dry summers without supplemental watering once established.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Mast year</div><div class="gloss-def">A year of exceptionally heavy acorn or nut production. Oaks and Pecans have mast years.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Riparian</div><div class="gloss-def">Growing along riverbanks or streams. Bald Cypress and Sycamore are riparian trees.</div></div>
+      <div class="gloss-row"><div class="gloss-term">Allelopathic</div><div class="gloss-def">Releases chemicals that inhibit growth of other plants nearby. Black Walnut is the classic example.</div></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalDirect()">×</button>
+    <div class="modal-art" id="modalArt"></div>
+    <div class="modal-body">
+      <div class="modal-common" id="modalCommon"></div>
+      <div class="modal-latin" id="modalLatin"></div>
+      <div class="modal-tags" id="modalTags"></div>
+      <div class="modal-rule"></div>
+      <div class="modal-section-label">About</div>
+      <div class="modal-text" id="modalAbout"></div>
+      <div class="modal-rule"></div>
+      <div class="modal-section-label">Quick facts</div>
+      <div class="fact-grid" id="modalFacts"></div>
+      <div class="modal-rule"></div>
+      <div class="modal-section-label">How to identify it</div>
+      <ul class="id-list" id="modalID"></ul>
+      <div class="memory-hook">
+        <div class="memory-hook-label">Memory hook</div>
+        <div class="memory-hook-text" id="modalHook"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const TREES = [
+  {
+    id:'live-oak', common:'Live Oak', latin:'Quercus fusiformis',
+    emoji:'🌳', bg:'linear-gradient(135deg,#2d4a1e,#4a6b2e)',
+    tags:['native','evergreen','drought'],
+    blurb:'The defining tree of Austin. Sprawling, gnarled, ancient.',
+    about:'The Live Oak is Austin\'s iconic tree — the one you picture when someone says "Texas oak." It\'s evergreen, meaning it holds its leaves through winter and drops them briefly in spring before putting out new growth. They can live for hundreds of years and grow massive spreading canopies that can span 60+ feet.',
+    facts:[{l:'Height',v:'40–60 ft'},{l:'Lifespan',v:'200–500+ years'},{l:'Leaf',v:'Oval, leathery, dark green'},{l:'Fruit',v:'Small dark acorns'}],
+    id_tips:['Oval, leathery leaves — dark green above, pale below','Deeply furrowed dark bark on older trees','Massive spreading crown, often wider than tall','Small dark acorns in fall — important wildlife food','Stays green all winter — drops leaves only briefly in early spring'],
+    hook:'Think "live" because it stays alive (green) all winter when other oaks go bare. The most Texas tree in Texas.'
+  },
+  {
+    id:'ashe-juniper', common:'Ashe Juniper', latin:'Juniperus ashei',
+    emoji:'🌲', bg:'linear-gradient(135deg,#1a3a1a,#2d5e2d)',
+    tags:['native','evergreen','drought'],
+    blurb:'Locals call it "cedar." Covers the Hill Country. Controversial.',
+    about:'Ashe Juniper is what locals call "cedar," though it\'s technically not a true cedar. It dominates the Hill Country and rocky limestone slopes around Austin. It\'s evergreen, drought-resistant, and produces the blue berries that Cedar Waxwings and mockingbirds love. Allergy season? Thank the Juniper.',
+    facts:[{l:'Height',v:'10–30 ft'},{l:'Bark',v:'Reddish-brown, shredding'},{l:'Berries',v:'Blue-gray, on female trees'},{l:'Allergy',v:'Jan–Mar pollen season'}],
+    id_tips:['Reddish-brown bark that shreds in long fibrous strips','Scale-like leaves, not needles — aromatic when crushed','Blue-gray berries on female trees in fall and winter','Dense, dark green canopy — often multi-trunked','Grows on rocky limestone hillsides throughout the region'],
+    hook:'"Cedar fever" in January is 100% this tree\'s fault. Shredding red bark + blue berries = Ashe Juniper.'
+  },
+  {
+    id:'cedar-elm', common:'Cedar Elm', latin:'Ulmus crassifolia',
+    emoji:'🍂', bg:'linear-gradient(135deg,#3d2a0a,#6b4a18)',
+    tags:['native','deciduous','drought'],
+    blurb:'Most common elm in Austin. Elegant vase shape.',
+    about:'Cedar Elm is the most common elm species in Central Texas and one of the most common street trees in Austin. It\'s named for its tendency to grow near Ashe Junipers (cedars). The leaves are small, dark, and sandpaper-rough — one of the easiest identification features. Beautiful golden-yellow fall color.',
+    facts:[{l:'Height',v:'50–90 ft'},{l:'Shape',v:'Vase-like, graceful'},{l:'Leaf',v:'Small, serrated, rough'},{l:'Fall color',v:'Yellow'}],
+    id_tips:['Small, dark green leaves — distinctly rough and sandpaper-like to the touch','Serrated (toothed) leaf edges','Gray, furrowed bark with flat-topped ridges','Elegant vase shape when mature','Flowers and seeds in fall — unusual for an elm (most bloom in spring)'],
+    hook:'Rub the leaf — if it feels like sandpaper, it\'s a Cedar Elm. The only Austin tree that flowers in fall, not spring.'
+  },
+  {
+    id:'pecan', common:'Pecan', latin:'Carya illinoinensis',
+    emoji:'🌰', bg:'linear-gradient(135deg,#2a1a05,#5c3a10)',
+    tags:['native','deciduous'],
+    blurb:'Texas state tree. Long compound leaves. Makes pecans.',
+    about:'The Pecan is the state tree of Texas and a beloved species throughout Austin. It produces large compound leaves — 9 to 17 leaflets on a single stem — that provide deep summer shade. In fall, the nuts drop and are beloved by squirrels, deer, crows, and humans. Pecan pie exists because of this tree.',
+    facts:[{l:'Height',v:'70–100 ft'},{l:'State tree',v:'Texas'},{l:'Leaf',v:'Compound, 9–17 leaflets'},{l:'Nut',v:'Pecan — edible, prized'}],
+    id_tips:['Long compound leaves with 9–17 lance-shaped leaflets','Gray-brown scaly bark on mature trees','Large size — often one of the biggest trees in a yard','Nuts encased in green husks that split open in fall','Common along creek bottoms and riverbeds'],
+    hook:'The only tree that produces something you\'d put in a pie. Compound leaves = multiple leaflets like a fern. State tree of Texas.'
+  },
+  {
+    id:'texas-mountain-laurel', common:'Texas Mountain Laurel', latin:'Sophora secundiflora',
+    emoji:'🌸', bg:'linear-gradient(135deg,#2a1040,#4a2070)',
+    tags:['native','evergreen','drought','flowering','small'],
+    blurb:'Purple flowers smell exactly like grape Kool-Aid.',
+    about:'Texas Mountain Laurel is one of the most distinctive ornamental trees in Austin. In late winter to early spring, it produces spectacular clusters of purple-blue flowers with a scent that is unmistakably, almost uncannily, grape-flavored — like Kool-Aid or grape candy. The seeds are bright red and toxic.',
+    facts:[{l:'Height',v:'10–15 ft'},{l:'Bloom',v:'Feb–Mar, purple'},{l:'Scent',v:'Strong grape fragrance'},{l:'Seeds',v:'Bright red, toxic'}],
+    id_tips:['Dark green, leathery compound leaves — stays green all year','Purple-blue wisteria-like flower clusters in late winter','Unmistakable grape Kool-Aid scent when blooming','Bright red seeds in tan woody pods after flowering','Slow-growing, multi-stemmed shrub to small tree form'],
+    hook:'"Does that smell like grape candy?" Yes. That\'s Texas Mountain Laurel in bloom. You\'ll never forget the scent.'
+  },
+  {
+    id:'eastern-redbud', common:'Eastern Redbud', latin:'Cercis canadensis',
+    emoji:'🌺', bg:'linear-gradient(135deg,#3d0a20,#7a1a40)',
+    tags:['native','deciduous','flowering','small'],
+    blurb:'First tree to bloom in Austin. Pink flowers on bare branches.',
+    about:'The Eastern Redbud announces spring in Austin before almost any other tree. In late February to March, it erupts in clusters of pink to magenta flowers directly on the branches and even the trunk — before any leaves appear. The heart-shaped leaves that follow are equally distinctive.',
+    facts:[{l:'Height',v:'15–30 ft'},{l:'Bloom',v:'Feb–Mar, pink/magenta'},{l:'Leaf',v:'Heart-shaped'},{l:'Habit',v:'Often multi-trunked'}],
+    id_tips:['Heart-shaped leaves — smooth, bright green in summer, yellow in fall','Pink to magenta flowers bloom directly on bare branches in early spring','Often multi-trunked with a spreading canopy','Smooth gray-brown bark on young trees','Flat, bean-like seed pods remain through winter'],
+    hook:'Heart-shaped leaves + pink flowers on bare wood in February = Redbud. "Red" refers to the pinkish-red flower buds, not the blooms themselves.'
+  },
+  {
+    id:'texas-ash', common:'Texas Ash', latin:'Fraxinus texensis',
+    emoji:'🍁', bg:'linear-gradient(135deg,#3d1a00,#7a3500)',
+    tags:['native','deciduous'],
+    blurb:'Best fall color in Austin. Orange-red spectacle.',
+    about:'Texas Ash is Austin\'s best show for fall foliage. While most Texas trees turn yellow or just brown, the Texas Ash delivers genuine orange and red fall color. It\'s a medium-sized tree with compound leaves and adapts well to Austin\'s limestone-heavy soils.',
+    facts:[{l:'Height',v:'20–30 ft'},{l:'Fall color',v:'Orange, red, purple'},{l:'Leaf',v:'Compound, 5–9 leaflets'},{l:'Bark',v:'Light gray, scaly'}],
+    id_tips:['Compound leaves with 5–9 rounded leaflets (fewer than Pecan)','Light gray, scaly bark','Brilliant orange-red fall color — best of any Austin tree','Winged seeds (samaras) in clusters','Medium size — rarely becomes a huge tree like Pecan'],
+    hook:'Want fall color in Austin? Plant a Texas Ash. The compound leaves with fewer, rounder leaflets separate it from Pecan.'
+  },
+  {
+    id:'bald-cypress', common:'Bald Cypress', latin:'Taxodium distichum',
+    emoji:'🌊', bg:'linear-gradient(135deg,#0a2a1a,#1a4a2e)',
+    tags:['native','deciduous'],
+    blurb:'Grows in Barton Creek and Town Lake. Rusty fall color.',
+    about:'Bald Cypress lines the banks of Barton Creek, Town Lake (Lady Bird Lake), and the Colorado River throughout Austin. It\'s a deciduous conifer — unusual because most conifers are evergreen. In fall the feathery needles turn a stunning rusty orange before dropping. Famous for its "knees" — woody projections rising from roots in wet soil.',
+    facts:[{l:'Height',v:'50–70 ft'},{l:'Habitat',v:'Riverbanks, wetlands'},{l:'Fall color',v:'Rusty orange'},{l:'Feature',v:'Cypress "knees"'}],
+    id_tips:['Feathery, soft needles — not sharp like pine needles','Rusty orange fall color — looks like it\'s on fire','Grows directly in or beside water','Fluted, buttressed trunk base near water','Cypress "knees" — woody bumps rising from soil around base'],
+    hook:'The tree in Town Lake with roots sticking up from the water. Needles not leaves, but drops them in fall like a deciduous tree — hence "bald."'
+  },
+  {
+    id:'texas-persimmon', common:'Texas Persimmon', latin:'Diospyros texana',
+    emoji:'🫐', bg:'linear-gradient(135deg,#1a1a2e,#2e2e4a)',
+    tags:['native','evergreen','drought','small'],
+    blurb:'Smooth peeling bark. Black fruits beloved by wildlife.',
+    about:'Texas Persimmon is one of the most distinctive small trees in Austin due to its beautifully smooth, multi-toned bark that peels away to reveal gray, white, and charcoal patches — almost like driftwood. The small black fruits are edible when ripe and critical food for birds and mammals. Common in the Hill Country and rocky areas.',
+    facts:[{l:'Height',v:'6–15 ft'},{l:'Bark',v:'Smooth, peeling, multi-toned'},{l:'Fruit',v:'Black when ripe, edible'},{l:'Habitat',v:'Rocky limestone slopes'}],
+    id_tips:['Smooth, peeling bark with gray, white, and charcoal tones','Small, dark, leathery oval leaves','Small black fruits in late summer — stain fingers and lips dark purple','Multi-trunked shrub to small tree form','Grows on rocky, dry limestone hillsides'],
+    hook:'The bark looks like a piece of driftwood — smooth, peeling, and multi-colored. The black fruits will absolutely stain your hands.'
+  },
+  {
+    id:'mexican-sycamore', common:'Mexican Sycamore', latin:'Platanus mexicana',
+    emoji:'🍃', bg:'linear-gradient(135deg,#0a2030,#1a4060)',
+    tags:['deciduous'],
+    blurb:'Giant leaves. White-patched exfoliating bark. Grows near water.',
+    about:'Mexican Sycamore is the large, dramatic tree you\'ll see along Austin\'s creeks with massive maple-like leaves and striking bark that peels in patches to reveal white, cream, and gray underneath. It\'s a fast grower that provides enormous shade. More drought-tolerant than the American Sycamore.',
+    facts:[{l:'Height',v:'40–80 ft'},{l:'Leaf',v:'Large, 5-lobed, maple-like'},{l:'Bark',v:'Exfoliating, white patches'},{l:'Growth',v:'Fast'}],
+    id_tips:['Very large leaves — 5-lobed, resembling a maple but bigger','Exfoliating bark with white, cream, and gray patches','Usually found near water sources','Ball-like seed clusters hanging on strings in winter','Massive, fast-growing canopy tree'],
+    hook:'The tree that looks like it\'s shedding its skin — white and tan patches on the trunk. Huge maple-shaped leaves near the creek.'
+  },
+  {
+    id:'possumhaw-holly', common:'Possumhaw Holly', latin:'Ilex decidua',
+    emoji:'🔴', bg:'linear-gradient(135deg,#2a0a0a,#5c1a1a)',
+    tags:['native','deciduous','small'],
+    blurb:'Brilliant red/orange berries light up winter after leaf drop.',
+    about:'Possumhaw Holly is one of Austin\'s most striking winter trees. After the leaves drop, the branches are absolutely covered in bright orange-red berries that persist through winter and provide critical food for birds. It\'s a native holly that tolerates poor soils, drought, and neglect — and rewards you with an incredible winter show.',
+    facts:[{l:'Height',v:'7–15 ft'},{l:'Berries',v:'Orange-red, winter'},{l:'Wildlife',v:'Critical bird food'},{l:'Soil',v:'Tolerates poor, rocky soil'}],
+    id_tips:['Small, toothed deciduous leaves — drops them in fall','Brilliant orange to red berries persist on bare branches all winter','Multi-stemmed shrub to small tree','Often found along creek edges and in dry rocky areas','Berries only on female trees'],
+    hook:'The bare winter tree absolutely covered in red berries. If cedar waxwings are swarming a leafless shrub in January, it\'s a Possumhaw Holly.'
+  },
+  {
+    id:'southern-red-oak', common:'Southern Red Oak', latin:'Quercus falcata',
+    emoji:'🍂', bg:'linear-gradient(135deg,#2a1505,#5c2e0a)',
+    tags:['native','deciduous'],
+    blurb:'Deep-lobed leaves. Reddish fall color. Grows on limestone slopes.',
+    about:'Southern Red Oak (also called Spanish Oak in Texas) is common on the rocky limestone slopes and cedar breaks around Austin. It has dramatic, deeply-lobed leaves and good fall color. It can live over 100 years on good soil and provides important mast (acorns) for wildlife.',
+    facts:[{l:'Height',v:'40–80 ft'},{l:'Bark',v:'Light gray, scaly'},{l:'Leaf',v:'Deeply lobed, reddish fall'},{l:'Lifespan',v:'100+ years on good soil'}],
+    id_tips:['Deeply lobed leaves — more dramatic and angular than Live Oak','Light gray, scaly bark','Reddish to orange fall color','Grows on limestone slopes and dry ridge tops','Acorns take 2 years to mature — small, round'],
+    hook:'Think of the Live Oak\'s wilder cousin — same general size but with dramatic, deeply-cut lobed leaves instead of simple ovals.'
+  }
+];
+
+const QUIZ_QUESTIONS = [
+  { q:"Which Austin tree has flowers that smell exactly like grape Kool-Aid?", hint:"Blooms purple in late winter", correct:"Texas Mountain Laurel", options:["Eastern Redbud","Texas Mountain Laurel","Possumhaw Holly","Texas Ash"] },
+  { q:"What is locals call 'cedar' in Austin, though it's not a true cedar?", hint:"Covers the Hill Country slopes", correct:"Ashe Juniper", options:["Cedar Elm","Bald Cypress","Ashe Juniper","Texas Persimmon"] },
+  { q:"Which tree is the official state tree of Texas?", hint:"Makes the nut used in pie", correct:"Pecan", options:["Live Oak","Texas Ash","Pecan","Bald Cypress"] },
+  { q:"Which Austin tree has leaves that feel like sandpaper?", hint:"Most common elm in the city", correct:"Cedar Elm", options:["Live Oak","Cedar Elm","Southern Red Oak","Mexican Sycamore"] },
+  { q:"Which tree grows IN or right beside Austin's creeks and develops 'knees'?", hint:"Rusty orange in fall, drops needles", correct:"Bald Cypress", options:["Mexican Sycamore","Possumhaw Holly","Bald Cypress","Texas Mountain Laurel"] },
+  { q:"Which small Austin tree has bark that peels in colorful patches and stains your fingers with black fruit?", hint:"Common on rocky limestone hillsides", correct:"Texas Persimmon", options:["Eastern Redbud","Texas Persimmon","Possumhaw Holly","Mexican Sycamore"] },
+  { q:"Which tree announces spring in Austin with pink flowers on bare branches?", hint:"Heart-shaped leaves follow the bloom", correct:"Eastern Redbud", options:["Texas Mountain Laurel","Texas Ash","Southern Red Oak","Eastern Redbud"] },
+  { q:"Which Austin tree is covered in bright red-orange berries all winter after its leaves drop?", hint:"Cedar waxwings swarm it in January", correct:"Possumhaw Holly", options:["Texas Persimmon","Possumhaw Holly","Eastern Redbud","Texas Ash"] },
+  { q:"Which tree has the best fall color in Austin — true orange and red?", hint:"Compound leaves with fewer leaflets than Pecan", correct:"Texas Ash", options:["Cedar Elm","Bald Cypress","Texas Ash","Southern Red Oak"] },
+  { q:"The Live Oak is special because it...", hint:"Think about what 'live' means", correct:"Stays green all winter", options:["Grows only by water","Has the largest leaves","Stays green all winter","Produces sweet berries"] }
+];
+
+let quizIdx=0, quizScore=0, quizAnswered=false;
+
+// render tree grid
+function renderTrees(){
+  document.getElementById('treeGrid').innerHTML=TREES.map(t=>`
+    <div class="tree-card" onclick="openModal('${t.id}')">
+      <div class="tree-card-art" style="background:${t.bg}">${t.emoji}</div>
+      <div class="tree-card-body">
+        <div class="tree-common">${t.common}</div>
+        <div class="tree-latin">${t.latin}</div>
+        <div class="tree-tags">${t.tags.map(tag=>`<span class="tag tag-${tag}">${tag}</span>`).join('')}</div>
+        <div class="tree-blurb">${t.blurb}</div>
+      </div>
+    </div>`).join('');
+}
+
+// modal
+function openModal(id){
+  const t=TREES.find(x=>x.id===id);if(!t)return;
+  document.getElementById('modalArt').style.background=t.bg;
+  document.getElementById('modalArt').textContent=t.emoji;
+  document.getElementById('modalCommon').textContent=t.common;
+  document.getElementById('modalLatin').textContent=t.latin;
+  document.getElementById('modalTags').innerHTML=t.tags.map(tag=>`<span class="tag tag-${tag}">${tag}</span>`).join('');
+  document.getElementById('modalAbout').textContent=t.about;
+  document.getElementById('modalFacts').innerHTML=t.facts.map(f=>`<div class="fact-item"><div class="fact-label">${f.l}</div><div class="fact-val">${f.v}</div></div>`).join('');
+  document.getElementById('modalID').innerHTML=t.id_tips.map(tip=>`<li>${tip}</li>`).join('');
+  document.getElementById('modalHook').textContent=t.hook;
+  document.getElementById('modalOverlay').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeModal(e){if(e.target===document.getElementById('modalOverlay'))closeModalDirect();}
+function closeModalDirect(){document.getElementById('modalOverlay').classList.remove('open');document.body.style.overflow='';}
+
+// quiz
+function renderQuiz(){
+  const q=QUIZ_QUESTIONS[quizIdx%QUIZ_QUESTIONS.length];
+  quizAnswered=false;
+  document.getElementById('quizScore').textContent=`Score: ${quizScore} / ${quizIdx}`;
+  const shuffled=[...q.options].sort(()=>Math.random()-0.5);
+  document.getElementById('quizCard').innerHTML=`
+    <div class="quiz-q">${q.q}</div>
+    <div class="quiz-hint">${q.hint}</div>
+    <div class="quiz-options">${shuffled.map(o=>`<button class="quiz-opt" onclick="answerQuiz(this,'${o.replace(/'/g,"\\'")}','${q.correct.replace(/'/g,"\\'")}','${q.q.replace(/'/g,"\\'")}')">${o}</button>`).join('')}</div>
+    <div class="quiz-result" id="quizResult"></div>
+    <button class="quiz-next" id="quizNext" onclick="nextQuestion()">Next question →</button>`;
+}
+function answerQuiz(el,answer,correct,qtext){
+  if(quizAnswered)return;
+  quizAnswered=true;quizIdx++;
+  if(answer===correct){quizScore++;el.classList.add('correct');document.getElementById('quizResult').textContent='✓ Correct!';}
+  else{el.classList.add('wrong');document.querySelectorAll('.quiz-opt').forEach(b=>{if(b.textContent===correct)b.classList.add('correct');});document.getElementById('quizResult').textContent='✗ The answer was: '+correct;}
+  document.getElementById('quizScore').textContent=`Score: ${quizScore} / ${quizIdx}`;
+  document.getElementById('quizNext').style.display='inline-block';
+}
+function nextQuestion(){renderQuiz();}
+
+// tabs
+function showPanel(id,el){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  el.classList.add('active');
+  if(id==='quiz')renderQuiz();
+}
+
+renderTrees();
+renderQuiz();
+</script>
+</body>
+</html>
